@@ -657,7 +657,7 @@ func (s *DeviceState) prepareDevices(claim *resourceapi.ResourceClaim, prepared 
 					continue
 				}
 				if !isVFIO {
-					if allocDev.AmdGpu != nil {
+					if allocDev.AmdGpu != nil && !allocDev.AmdGpu.isDXG {
 						physfn := filepath.Join(amdgpu.PCIDevicePath, allocDev.AmdGpu.PCIAddress, "physfn")
 						_, physfnErr := os.Lstat(physfn)
 						isVF := physfnErr == nil
@@ -964,6 +964,13 @@ func (s *DeviceState) applyConfig(claimUID string, config *configapi.GpuConfig, 
 
 		key := allocationResultKey(claimUID, result)
 
+		if device.AmdGpu != nil && device.AmdGpu.isDXG {
+			if len(results) != 1 {
+				return nil, fmt.Errorf("DXG requires a separate GPU claim")
+			}
+			perDeviceEdits[key] = &cdiapi.ContainerEdits{ContainerEdits: dxgEdits()}
+			continue
+		}
 		if device.SyntheticPartition != nil {
 			// Synthetic-partition device: discover card/renderD by re-reading sysfs
 			// after GPU has been partitioned by ApplyPartition
