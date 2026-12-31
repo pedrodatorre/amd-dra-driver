@@ -4,9 +4,7 @@ on:
   pull_request:
   push:
     branches:
-      - main
-    tags:
-      - "v*"
+      - dxgkrnl-ghcr
   workflow_dispatch:
 
 permissions:
@@ -17,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE_NAME: ghcr.io/project-hami/amd-dra-driver
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
 
 jobs:
   test:
@@ -70,7 +68,7 @@ jobs:
           helm template amd-dra-driver ./helm-charts-k8s --namespace kube-amd-gpu >/dev/null
           # the GPU sharing branch renders too
           helm template amd-dra-driver ./helm-charts-k8s --namespace kube-amd-gpu \
-            --set featureGates.GPUSharing=true,kubeletPlugin.vgpuHookHostPath=/usr/local/vgpu/amd-dra/libamvgpu.so >/dev/null
+            --set kubeletPlugin.dxgEnabled=true,featureGates.GPUSharing=true,kubeletPlugin.vgpuHookHostPath=/usr/local/vgpu/amd-dra/libamvgpu.so >/dev/null
 
   image:
     name: Build and publish image
@@ -99,10 +97,8 @@ jobs:
         with:
           images: ${{ env.IMAGE_NAME }}
           tags: |
-            type=ref,event=branch
+            type=raw,value=dxgkrnl,enable=${{ github.ref == 'refs/heads/dxgkrnl-ghcr' }}
             type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
             type=sha
 
       - name: Log in to GitHub Container Registry
