@@ -35,6 +35,18 @@ A build container has been provided with Makefile targets to invoke builds insid
 the container (e.g., `make docker-build`). If you plan to build locally, you need
 a Go toolchain.
 
+### WSL
+
+On WSL 2 and Hyper-V GPU-PV, use a DXG-compatible ROCm workload image and set
+`kubeletPlugin.dxgEnabled=true` in this chart. This mounts the host's `/usr/lib` read-only at `/opt/dxcore`.
+For adapters missing from ROCDXG 1.2.2, mount a supplemental `dids.conf` at
+`/opt/rocm-7.2.4/share/rocdxg/dids.conf` in the plugin container.
+
+Enable `featureGates.GPUSharing=true` for concurrent claims. DXG memory limits
+rely on the HIP hook. CUs are accounted for, but the runtime may ignore
+`HSA_CU_MASK`. Use a separate claim for DXG and run only one AMD resource
+provider per GPU.
+
 ## Environment
 
 The repository exposes defaults in `env.sh`. You can override any of these on
